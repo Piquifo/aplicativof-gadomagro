@@ -1,0 +1,155 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String               @id @default(cuid())
+  email            String               @unique @db.VarChar(191)
+  name             String               @db.VarChar(120)
+  passwordHash     String               @db.VarChar(255)
+  planMode         String               @default("pending") @db.VarChar(20)
+  goal             String               @default("Alimentação equilibrada") @db.VarChar(120)
+  activity         String               @default("Iniciante") @db.VarChar(40)
+  preferences      String               @default("Sem preferência") @db.VarChar(60)
+  customPreference String               @default("") @db.Text
+  restrictions     String               @default("") @db.Text
+  waterGoal        String               @default("2000") @db.VarChar(16)
+  aiPlanJson       String               @default("") @db.Text
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  sessions         Session[]
+  resetTokens      PasswordResetToken[]
+  dailyStates      DailyHabitState[]
+  favorites        FavoriteRecipe[]
+  shoppingItems    ShoppingListItem[]
+  entries          ProgressEntry[]
+  completedDays    CompletedDay[]
+  mealSwaps        MealSwap[]
+  customRecipes    CustomRecipe[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique @db.VarChar(64)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique @db.VarChar(64)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model DailyHabitState {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String   @db.VarChar(10)
+  doneJson  String   @db.Text
+  water     Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, date])
+}
+
+model FavoriteRecipe {
+  id       String @id @default(cuid())
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipeId Int
+
+  @@unique([userId, recipeId])
+}
+
+model ShoppingListItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String   @db.VarChar(191)
+  checked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, name])
+}
+
+model ProgressEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String   @db.VarChar(10)
+  weight    String   @default("") @db.VarChar(20)
+  waist     String   @default("") @db.VarChar(20)
+  water     String   @default("0") @db.VarChar(20)
+  sleep     String   @default("Boa") @db.VarChar(30)
+  energy    String   @default("Boa") @db.VarChar(30)
+  soda      String   @default("Não") @db.VarChar(10)
+  processed String   @default("Não") @db.VarChar(10)
+  alcohol   String   @default("Não") @db.VarChar(10)
+  notes     String   @db.Text
+  exercise  Int      @default(0)
+  meals     Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, date])
+}
+
+model CompletedDay {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day    Int
+
+  @@unique([userId, day])
+}
+
+model MealSwap {
+  id       String @id @default(cuid())
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day      Int
+  category String @db.VarChar(40)
+  recipeId Int
+
+  @@unique([userId, day, category])
+}
+
+model CustomRecipe {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipeId        Int
+  name            String   @db.VarChar(191)
+  category        String   @db.VarChar(40)
+  time            Int
+  emoji           String   @db.VarChar(16)
+  ingredientsJson String   @db.Text
+  stepsJson       String   @db.Text
+  timeLabel       String   @default("") @db.VarChar(80)
+  servings        String   @default("") @db.VarChar(80)
+  subtitle        String   @default("") @db.Text
+  whyGoodChoice   String   @default("") @db.Text
+  tip             String   @default("") @db.Text
+  variation       String   @default("") @db.Text
+  howToConsume    String   @default("") @db.Text
+  importantCares  String   @default("") @db.Text
+  nutritionInfo   String   @default("") @db.Text
+  createdAt       DateTime @default(now())
+
+  @@unique([userId, recipeId])
+}
