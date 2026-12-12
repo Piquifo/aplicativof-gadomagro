@@ -1,0 +1,1 @@
+# aplicativof-gadomagro
